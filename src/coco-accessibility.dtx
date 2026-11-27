@@ -1146,7 +1146,11 @@ meta = {
 %    \begin{macrocode}[language={[5.3]Lua}]
     if (content:find('<dc:title>')) then
       local title = content:gsub('.*<dc:title>[^<]*<rdf:Alt>[^<]*<rdf:li[^>]*>(.*)</rdf:li>[^<]*</rdf:Alt>[^<]*</dc:title>.*', "%1")
-      self.Title = title
+      if ( title == content ) then
+	 self.Title = nil
+      else
+	 self.Title = title
+      end
     end
 %    \end{macrocode}
 % Then, we extract the authors from the \lstinline{dc:creator} list.
@@ -1189,8 +1193,8 @@ meta = {
 % Finally, we extract the PDF CreatorTool fom the \lstinline{xmp:CreatorTool}
 % element, if it exists:
 %    \begin{macrocode}[language={[5.3]Lua}]
-    if (content:find('<xmp:CreatorTool>')) then
-      local creatortool = content:gsub('.*<xmp:CreatorTool>(.*)</xmp:CreatorTool>.*', "%1")
+    if (content:find('<[a-z]+:CreatorTool>')) then
+      local creatortool = content:gsub('.*<[a-z]+:CreatorTool>(.*)</[a-z]+:CreatorTool>.*', "%1")
       self.Creator = creatortool
     end
   end

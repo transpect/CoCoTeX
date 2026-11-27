@@ -150,6 +150,7 @@
     \ccIfAlly
       {\ccSanitizeStr\cct@cur@data{\directlua{tex.print(cocotex.ally.meta.##2)}}%
        \ifx\cct@cur@data\@empty
+         \ccPackageInfo{Title}{Warning}{Could not extract `##2' from xmp file^^Jfalling back to meta data from tex input}%
          \ccSanitizeStr\cct@cur@data{##3}%
        \fi
        \ifx\cct@cur@data\@empty
