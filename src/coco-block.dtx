@@ -89,6 +89,12 @@
     \ccSetProperty{par-indent}{\parindent}%
 %    \end{macrocode}
 % \end{Property}
+% \begin{Property}{first-par-indent}{true|false} whether the first
+%   paragraph in the block shiould be indented (true) or not (false)
+%    \begin{macrocode}
+    \ccSetProperty{first-par-noindent}{true}%
+%    \end{macrocode}
+% \end{Property}
 % \begin{Property}{par-fill-skip}{<skip>} is the skip at the end of
 %   the last line of each paragraph inside a block instance
 %    \begin{macrocode}
@@ -108,7 +114,6 @@
 % \begin{Property}{block-format}
 %    \begin{macrocode}
     \ccSetProperty{block-format}{%
-      \ccUseProperty{int-margin-top}%
     }%
 %    \end{macrocode}
 % \end{Property}
@@ -142,7 +147,7 @@
 % \end{Property}
 %    \begin{macrocode}
   }% /ccDeclareType{Properties}
-  \ccDeclareEnv{cc@block}{endcc@block}%
+  \ccDeclareEnv{\cc@block}{\endcc@block}%
 }% /ccDeclareContainer{Block}
 %    \end{macrocode}
 %
@@ -154,6 +159,7 @@
 %    \begin{macrocode}
 \long\def\cc@block{\cc@opt@empty\@cc@block}
 \long\def\@cc@block[#1]{%
+  \ccEvalType[\cc@cur@cont]{Properties}%
 %    \end{macrocode}
 % Preparing the block parameters
 %    \begin{macrocode}
@@ -166,6 +172,9 @@
   \ccUseProperty{int-margin-top}%
   \leftskip\dimexpr\ccUseProperty{margin-left}\relax%
   \rightskip\dimexpr\ccUseProperty{margin-right}\relax%
+  \ccIfPropVal{first-par-noindent}{true}{\AddToHookNext{para/before}{\OmitIndent}}{}%
+  \@tempdima\dimexpr\ccUseProperty{par-indent}\relax
+  \parindent\@tempdima\relax
   \ccUseProperty{block-format}%
 }
 %    \end{macrocode}
@@ -174,6 +183,7 @@
 %   environment.
 %    \begin{macrocode}
 \long\def\endcc@block{%
+  \ifvmode\else\par\fi
   \ccUseProperty{int-margin-bottom}%
   \ccUseProperty{after-block}
 }
