@@ -1,4 +1,9 @@
 ; -*- markdown -*-
+# 0.6.8
+
+## coco-floats
+- NEW: distinction between Fig and FigX for CMYK vs RGB graphic files
+
 # 0.6.7
 
 ## coco-title
