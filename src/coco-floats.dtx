@@ -1983,6 +1983,14 @@
     \ccfMakeComp{Fig}%
 %    \end{macrocode}
 % \end{Component}
+% \begin{Component}{FigX} holds the \lstinline{includegraphics} with
+%   the path to and the options for the image file specific for PDF/X
+%   standards. We use an additional Component to account for different
+%   color spaces in print (usually CMYK) versus online (usually RGB).
+%    \begin{macrocode}
+    \ccfMakeComp{FigX}%
+%    \end{macrocode}
+% \end{Component}
 % \begin{Component}{AltText} is the alternative text for
 %   accessibility.
 %    \begin{macrocode}
@@ -2020,7 +2028,9 @@
       \ifx\ccf@no@figs\relax
         \rule{0pt}{1pt}\rule{1pt}{0pt}%
       \else
-        \ccUseComp{Fig}%
+        \ccIfComp{FigX}
+          {\if\cc@pdf@std X\ccUseComp{FigX}\else\ccUseComp{Fig}\fi}
+          {\ccUseComp{Fig}}%
       \fi}%
 %    \end{macrocode}
 % \end{Property}
@@ -2121,7 +2131,14 @@
     \fi
     \let\includegraphics\ccf@includesubgraphics
     \hskip\ccf@margin@l
-    \strut\ccUseComp{Fig}\strut
+    \strut\ccIfComp{FigX}
+      {\if\cc@pdf@std X
+         \ccUseComp{FigX}%
+       \else
+         \ccUseComp{Fig}%
+       \fi}
+      {\ccUseComp{Fig}}%
+    \strut
   \egroup}
 %    \end{macrocode}
 % \end{macro}
@@ -2133,8 +2150,15 @@
 \def\ccfSubFigureRender{%
   \hskip\ccf@margin@l
   \cc@iterate{\@tempcnta}{\@ne}{\ccSubFloatCnt}{%
-    \ccfRenderSubFloats{\the\@tempcnta}{Fig}%
-  }}
+    \ccIfComp{FigX}{%
+      \if\cc@pdf@std X%
+        \ccfRenderSubFloats{\the\@tempcnta}{FigX}%
+      \else
+        \ccfRenderSubFloats{\the\@tempcnta}{Fig}%
+      \fi
+    }{%
+      \ccfRenderSubFloats{\the\@tempcnta}{Fig}%
+    }}}
 %    \end{macrocode}
 % \end{macro}
 % \begin{macro}{\ccf@includesubgraphics} is an override of \LaTeX's
