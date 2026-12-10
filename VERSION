@@ -1,12 +1,12 @@
 [version]
 major = "0"
-minor = "6"
-patch = "8"
+minor = "7"
+patch = "0"
 
 [date]
 year = "2026"
 month = "12"
-day = "03"
+day = "10"
 
 [tex]
 year = "2023"

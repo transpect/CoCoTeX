@@ -1,4 +1,21 @@
 ; -*- markdown -*-
+# 0.7.0
+
+## general
+- NEW: added new coco-env module for generic, block-based environments
+
+## coco-block
+- NEW: added new Container declaration facility that allows to capture
+       the body of the containers associated environment (nearly)
+       verbatim and process it with whitespaces intact
+
+## coco-env
+- NEW: Quotation Container for block quotes
+- NEW: NumberedBlock for non-floating environments with a Label and a
+       Caption (theorem-like environments, but CoCoTeX style)
+- NEW: Example environment as a first application of the new
+       NumberedBlock Containers.
+
 # 0.6.8
 
 ## coco-floats
