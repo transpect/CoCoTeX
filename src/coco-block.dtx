@@ -226,7 +226,12 @@
 %    \begin{macrocode}
 \cctab_const:Nn \c_cc_other_cctab {
   \cctab_select:N \c_other_cctab
+  \char_set_catcode_active:n { 32 }
+  \char_set_catcode_active:n { 9 }
+  \char_set_catcode_active:n { 10 }
+  \char_set_catcode_active:n { 13 }
   \endlinechar = 13
+  %\newlinechar = 10
 }
 %    \end{macrocode}
 % \end{Macro}
@@ -262,27 +267,44 @@
 %   other {\TeX} macro in \lstinline{\ExplSyntaxOff} contexts). It is
 %   intended to be used in the \marg{env} argument.
 %    \begin{macrocode}
+\bool_new:N \l_cc_nested_capt_bool
 \DeclareDocumentCommand{\ccDeclareCapturingEnv}{ m m +m +m}{
   \tl_clear:N \l_tmpa_tl
   \regex_replace_all:nnN { } {
-    \c { __cc_content_scanner:w }
+    \c { __cc_#1_content_scanner:w }
     \cP\# 1
     \cO(\\ end \{ #1 \})
   } \l_tmpa_tl
   \exp_last_unbraced:NV \cs_set_protected:Npn \l_tmpa_tl {
-    \tl_gset:Nn \l_cc_grabbed_content_tl {##1}%
+    \tl_gset:cn {l_cc_grabbed_#1_content_tl} {##1}%
     \end{#1}
   }
   \DeclareDocumentEnvironment{#1}{#2}{
+    \bool_if:NT \l_cc_nested_capt_bool
+    {
+      \ccPackageError{Block}{Nesting}
+      {Nested~Capturing~Block~detected}
+      {Capturing~Container~environment~#1~is~nested~inside~another~Capturing~Container.~This~is~currently~not~supported.}
+    }
+    \bool_set_true:N \l_cc_nested_capt_bool
     #3
-    \cctab_begin:N \c_cc_other_cctab
-    \__cc_content_scanner:w
+    \edef\@tempa{
+      \exp_not:N \cctab_begin:N \exp_not:N \c_cc_other_cctab
+      \exp_after:w\exp_after:w\exp_after:w\exp_not:N \use:c { __cc_#1_content_scanner:w }
+    }
+    \@tempa
   }{
     \cctab_end:
-    \group_begin:
-      \cs_set_eq:NN \__tl_set_rescan_multi:nNN \__cc_tl_set_rescan_multi:nNN
-      \tl_gset_rescan:Nno \ccEnvContent { \cctab_select:N \c__spaces_cctab } { \l_cc_grabbed_content_tl }
-    \group_end:
+    \tl_set:Ne \ccEnvContent {
+      \exp_not:N \group_begin:
+        \exp_not:N \cs_set_eq:NN \exp_not:N \__tl_set_rescan_multi:nNN \exp_not:N \__cc_tl_set_rescan_multi:nNN
+        \exp_not:N \tl_rescan:nn
+        { \exp_not:N\cctab_select:N \exp_not:N\c__spaces_cctab }
+        { \exp_after:w
+          \exp_after:w\exp_after:w\exp_after:w
+          \exp_after:w\exp_after:w\exp_after:w\exp_not:N \use:c {l_cc_grabbed_#1_content_tl} }
+        \exp_not:N \group_end:
+    }
     #4
   }
 }
@@ -333,7 +355,7 @@
 %   \UsageMacro{\ccEnvContent} to process and print the environment's
 %   contents.
 %    \begin{macrocode}
-      \ccSetProperty{content-handler}{\ccEnvContent}%
+      \ccSetProperty{content-handler}{\csname ccEnvContent\endcsname}%
 %    \end{macrocode}
 % 
 % \end{Property}
