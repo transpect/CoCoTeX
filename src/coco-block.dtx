@@ -159,6 +159,7 @@
 \long\def\cc@block{\cc@opt@empty\@cc@block}
 \long\def\@cc@block[#1]{%
   \ccEvalType[\cc@cur@cont]{Properties}%
+  \ccEvalAttributes[\cc@cur@cont]{#1}%
 %    \end{macrocode}
 % Preparing the block parameters
 %    \begin{macrocode}
@@ -231,7 +232,6 @@
   \char_set_catcode_active:n { 10 }
   \char_set_catcode_active:n { 13 }
   \endlinechar = 13
-  %\newlinechar = 10
 }
 %    \end{macrocode}
 % \end{Macro}
@@ -268,6 +268,7 @@
 %   intended to be used in the \marg{env} argument.
 %    \begin{macrocode}
 \bool_new:N \l_cc_nested_capt_bool
+\cs_generate_variant:Nn \tl_analysis_show:N {c}
 \DeclareDocumentCommand{\ccDeclareCapturingEnv}{ m m +m +m}{
   \tl_clear:N \l_tmpa_tl
   \regex_replace_all:nnN { } {
@@ -295,16 +296,14 @@
     \@tempa
   }{
     \cctab_end:
-    \tl_set:Ne \ccEnvContent {
-      \exp_not:N \group_begin:
-        \exp_not:N \cs_set_eq:NN \exp_not:N \__tl_set_rescan_multi:nNN \exp_not:N \__cc_tl_set_rescan_multi:nNN
-        \exp_not:N \tl_rescan:nn
-        { \exp_not:N\cctab_select:N \exp_not:N\c__spaces_cctab }
-        { \exp_after:w
-          \exp_after:w\exp_after:w\exp_after:w
-          \exp_after:w\exp_after:w\exp_after:w\exp_not:N \use:c {l_cc_grabbed_#1_content_tl} }
-        \exp_not:N \group_end:
-    }
+    \group_begin:
+      \cs_set_eq:NN \__tl_set_rescan_multi:nNN \__cc_tl_set_rescan_multi:nNN
+      \tl_set_eq:Nc \l_tmpa_tl {l_cc_grabbed_#1_content_tl}
+      \tl_gset_rescan:Nno
+        \ccEnvContent
+        { \cctab_select:N \c__spaces_cctab }
+        { \l_tmpa_tl }
+      \group_end:
     #4
   }
 }

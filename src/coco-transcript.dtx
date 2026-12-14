@@ -33,20 +33,165 @@
 \ExplSyntaxOff
 %    \end{macrocode}
 %
+%
 % \section{The Transcript Container}
 %
-% \DescribeContainer{Transcript} is a Container for transcript block
-% elements. It inherits Properties from the Block container.
+% Transcripts are excerpts from recorded dialogue, usually of an audio
+% recording and stored in a reference corpus. They often contain
+% special symbols to indicate things like the speaker's mood, speech
+% emphases, overlapping dialogue, etc. Therefore, they are processed
+% as verbatim (or, in CoCoTeX linguo, ``capturing'') environments.
 %    \begin{macrocode}
 \ccDeclareContainer{Transcript}{%
+  \ccDeclareType{Properties}{%
+%    \end{macrocode}
+% \begin{Property}{before-transcript}{any} code inserted at the
+%   beginnig of the Transcript container's environment
+%    \begin{macrocode}
+    \ccSetProperty{before-transcript}{\par}%
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{transcript-face}{face} the font face and paragraph
+%   setting for the transcript line
+%    \begin{macrocode}
+    \ccSetProperty{transcript-face}{%
+      \RaggedRight%
+      \ttfamily%
+      \small%
+      \spaceskip\fontcharwd\font0%
+    }%
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{after-transcript}{any} code inserted at the end of
+%   the Transcript container's environment
+%    \begin{macrocode}
+    \ccSetProperty{after-transcript}{\par}%
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{tab-format}{any} code printed when a tab character
+%   (ASCII code 9) occurs in the transcript line
+%    \begin{macrocode}
+    \ccSetProperty{tab-format}{~~~~}%
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{space-format}{any} code prionted when a whitespace
+%   character (ASCII code 32) occurs in the transcript line
+%    \begin{macrocode}
+    \ccSetProperty{space-format}{\hphantom{0}\hskip0pt}%
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{before-transcript-line} code inserted before each
+%   transcript line
+%    \begin{macrocode}
+    \ccSetProperty{before-transcript-line}{\par}%
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{after-transcript-line}{any} code inserted after
+%   each transcript line
+%    \begin{macrocode}
+    \ccSetProperty{after-transcript-line}{\par}%
+%    \end{macrocode}
+% \end{Property}
+%    \begin{macrocode}
+  }%
+  \ccDeclareEnv{\ccTranscriptEnv}{\endccTranscriptEnv}%
+}
+%    \end{macrocode}
+% \begin{Macro}{\ccTranscriptEnv} the code for the begin of the
+%   \UsageContainer{Transcript} Container's environment
+%    \begin{macrocode}
+\def\ccTranscriptEnv{\cc@opt@empty\cc@transcript@env}
+\def\cc@transcript@env[#1]{%
+  \ccEvalType{Properties}%
+  \ccEvalAttributes{#1}%
+  \ccUseProperty{before-transcript}%
+  \bgroup%
+    \ccUseProperty{transcript-face}%
+}
+%    \end{macrocode}
+% \end{Macro}
+% \begin{Macro}{\endccTranscriptEnv} code for the end of the
+%   Transcript Container's environment.
+%    \begin{macrocode}
+\def\endccTranscriptEnv{\ccUseProperty{after-transcript}\egroup}
+%    \end{macrocode}
+% \end{Macro}
+% \begin{Macro}{\ccTranscriptLine}
+%   \begin{syntax}
+%     \cs{ccTranscriptLine} \oarg{label} \marg{content}
+%   \end{syntax}is a line of a transcript. It is printed with space
+%   (ASCII code: 32), Tab (9), New Line (10) and Line Feed (13)
+%   characters active, while still allowing hyphenation and macro
+%   expansion.  Space and Tab are printed according to the
+%   \UsageProperty{tab-format} and \UsageProperty{tab-format}
+%   Properties, respectively; line feed is ignored while newline is
+%   printed as \lstinline{\par}.
+%
+%   The optional \oarg{label} allows for a cross referencing label
+%   that can be linked to in other parets of the document. The anchor
+%   is set at the beginning of the transcript line.
+%    \begin{macrocode}
+\begingroup
+\catcode`\ =\active%
+\catcode`\^^I=\active%
+\catcode`\^^J=\active%
+\catcode`\^^M=\active%
+\catcode`\@=11%
+\gdef\ccTranscriptLine{\@ifnextchar[\cc@transcript@line{\cc@transcript@line[]}}%]
+\gdef\cc@transcript@line[#1]#2{%
+\ccUseProperty{before-transcript-line}%
+\catcode`\ =\active%
+\def {\ccUseProperty{space-format}}%
+\catcode`\^^I=\active%
+\catcode`\^^J=\active%
+\catcode`\^^M=\active%
+\def^^I{\ccUseProperty{tab-format}}%
+\if!#1!\else%
+\phantomsection\label{#1}%
+\fi%
+#2%
+\ccUseProperty{after-transcript-line}%
+}%
+\endgroup
+\AddToHook{begindocument}{\global\cslet{\ccPrefix TranscriptLine}\ccTranscriptLine}
+%    \end{macrocode}
+% \end{Macro}
+%
+%
+% \section{The Interview Container}
+%
+% \DescribeContainer{Interview} is a Container for interview-like
+% block elements. It inherits Properties from the Block container.
+%
+% Each Interview consists of multiple \UsageComponent{DialogueLine}s,
+% where each consists of an optional \UsageComponent{Speaker} and her
+% \UsageComponent{Line}.
+%    \begin{macrocode}
+\ccDeclareContainer{Interview}{%
   \ccInherit{Properties}{Block}%
   \ccDeclareType{Properties}{%
 %    \end{macrocode}
-% 
+% \begin{Property}{before-speaker}{any} is the code inserted before
+%   the name of the interview participant
 %    \begin{macrocode}
     \ccSetProperty{before-speaker}{}%
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{speaker-face}{face} is the font of the name of the
+%   interview participant
+%    \begin{macrocode}
     \ccSetProperty{speaker-face}{}%
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{after-speaker}{code} is the code inserted after the
+%   name of the interview participant
+%    \begin{macrocode}
     \ccSetProperty{after-speaker}{}%
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{speaker-format}{any} is the format of the name of
+%   the interview particip1ant
+%    \begin{macrocode}
     \ccSetProperty{speaker-format}{%
       \ccUseProperty{before-speaker}%
       \bgroup
@@ -56,11 +201,27 @@
       \egroup
     }%
 %    \end{macrocode}
-% 
+% \end{Property}
+% \begin{Property}{before-line}{any} is the material inserted before
+%   each Line
 %    \begin{macrocode}
     \ccSetProperty{before-line}{}%
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{line-face}{face} is the font face of the line
+%    \begin{macrocode}
     \ccSetProperty{line-face}{}%
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{after-line}{any} is the code inserted after each
+%   interview line
+%    \begin{macrocode}
     \ccSetProperty{after-line}{}%
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{line-format}{any} is how a interview line is
+%   formatted
+%    \begin{macrocode}
     \ccSetProperty{line-format}{%
       \ccUseProperty{before-line}%
       \bgroup
@@ -69,56 +230,96 @@
       \egroup
     }%
 %    \end{macrocode}
-% 
+% \end{Property}
+% \begin{Property}{before-dialogue-line} is code inserted before a
+%   DialogueLine
 %    \begin{macrocode}
-    \ccSetProperty{before-transcript-line}{\ifvmode\else\par\fi}%
-    \ccSetProperty{after-transcript-line}{\par}%
+    \ccSetProperty{before-dialogue-line}{\ifvmode\else\par\fi}%
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{after-dialogue-line}{any} the code inserted after a
+%   DialogueLine
+%    \begin{macrocode}
+    \ccSetProperty{after-dialogue-line}{\par}%
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{speaker-sep}{any} code inserted after the speaker
+%    \begin{macrocode}
     \ccSetProperty{speaker-sep}{\enskip}%
-    \ccSetProperty{transcript-format}{%
-      \ccUseProperty{before-transcript-line}%
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{dialogue-line-format}{any} the format of a full
+%   DialogueLine
+%    \begin{macrocode}
+    \ccSetProperty{dialogue-line-format}{%
+      \ccUseProperty{before-dialogue}%
       \ccIfCompEmpty{Speaker}{}{%
         \ccUseProperty{speaker-format}%
         \ccUseProperty{speaker-sep}}%
       \ccUseProperty{line-format}%
-      \ccUseProperty{after-transcript-line}%
+      \ccUseProperty{after-dialogue-line}%
     }%
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{margin-right}{skip} the width of the right margin
+%   of a DialogueLine
+%    \begin{macrocode}
     \ccSetProperty{margin-right}{1em\@plus 1fil}
 %    \end{macrocode}
+% \end{Property}
 %    \begin{macrocode}
   }%
   \ccDeclareType{Components}{%
+%    \end{macrocode}
+% \begin{Component}{Speaker} the name of the interview participant
+%    \begin{macrocode}
     \ccDeclareComponent{Speaker}%
+%    \end{macrocode}
+% \end{Component}
+% \begin{Component}{Line} the dialogue
+%    \begin{macrocode}
     \ccDeclareComponent{Line}%
+%    \end{macrocode}
+% \end{Component}
+%    \begin{macrocode}
   }%
-  \ccDeclareEnv{\cc@transcript}{\endcc@transcript}%
+  \ccDeclareEnv{\cc@interview}{\endcc@interview}%
 }
 %    \end{macrocode}
-% 
+% \begin{macro}{cc@interview} is the beginning of the
+%   \lstinline{ccInterview} environment
 %    \begin{macrocode}
-\long\def\cc@transcript{\cc@opt@empty\@cc@transcript}
-\long\def\@cc@transcript[#1]{%
+\long\def\cc@interview{\cc@opt@empty\@cc@interview}
+\long\def\@cc@interview[#1]{%
 %    \end{macrocode}
-% \begin{macro}{\ccTranscriptLine}
+% \end{macro}
+% \begin{macro}{\ccInterviewLine} is the macro that encodes both the
+%   Speaker and Line Components it its optional and mandatory
+%   argument, respectively.
 %   \begin{ArgList}
 %     \item[1] Speaker
 %     \item[2] Dialogue line(s)
 %   \end{ArgList}
 %    \begin{macrocode}
-  \expandafter\long\expandafter\def\csname\ccPrefix TranscriptLine\endcsname{\cc@opt@empty\cc@transcript@line}%
-  \long\def\cc@transcript@line[##1]##2{%
+  \expandafter\long\expandafter\def\csname\ccPrefix InterviewLine\endcsname{\cc@opt@empty\cc@interview@line}%
+  \long\def\cc@interview@line[##1]##2{%
     \ccComponent{Speaker}{##1}%
     \ccComponent{Line}{##2}%
-    \ccUseProperty{transcript-format}%
+    \ccUseProperty{dialogue-line-format}%
   }%
-%    \end{macrocode}
-% \end{macro}
-%    \begin{macrocode}
   \ccEvalType[\cc@cur@cont]{Properties}%
   \@cc@block[#1]%
 }
-\long\def\endcc@transcript{%
+%    \end{macrocode}
+% \end{macro}
+% \begin{Macro}{\endcc@interview} the end of the \lstinline{ccInterview}
+%   environment
+%    \begin{macrocode}
+\long\def\endcc@interview{%
   \endcc@block
 }
-%    \begin{macrocode}[numbers=none,gobble=1]
+% \end{macrocode}
+%    \end{Macro}
+% \begin{macrocode}[numbers=none,gobble=1]
 %</transcript>
 %    \end{macrocode}

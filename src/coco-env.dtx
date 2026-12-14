@@ -72,6 +72,110 @@
 %    \end{macrocode}
 %
 %
+% \section{Poems}
+%
+% \DeclareContainer{Poem} is a Container for poems.
+%    \begin{macrocode}
+\ccDeclareContainer{Poem}{%
+  \ccInherit{Properties,Attributes}{Block}%
+  \ccDeclareType{Components}{%
+    \ccDeclareComponent{Title}{}{}%
+    \ccDeclareComponent{Subtitle}{}{}%
+    \ccDeclareComponent{Source}{}{}%
+  }%
+  \ccDeclareType{Properties}{%
+    \ccSetProperty{source-face}{\raggedleft\itshape}%
+    \ccSetProperty{title-face}{\bfseries}%
+    \ccSetProperty{tab-width}{1em}%
+    \ccSetProperty{par-indent}{\z@}%
+    \ccSetProperty{verse-margin-top}{1\baselineskip}
+    \ccSetProperty{verse-margin-bottom}{\z@}
+    \ccSetProperty{margin-left}{\parindent}
+    \ccSetProperty{source-format}{%
+      \ccWhenComp{Source}{%
+        \bgroup
+          \ccUseProperty{source-face}%
+          \ccUseComp{Source}%
+          \par
+        \egroup
+      }%
+    }%
+    \ccSetProperty{meta-format}{%
+      \ccWhenComp{Title}{%
+        \bgroup
+          \ccUseProperty{title-face}%
+          \ccGetComp{Title}
+        \egroup%
+        \ccUseProperty{meta-sep}%
+      }%
+    }%
+  }%
+  \ccDeclareType{Attributes}{%
+    \ccDeclareAttributeHandler{tab-width}{%
+      \ccSetPropertyX{tab-width}{\ccAttrVal}%
+    }%
+  }
+  \ccDeclareEnv{\ccPoemEnv}{\endccPoemEnv}
+}
+%    \end{macrocode}
+% \begin{Macro}{\ccPoemEnv, \endccPoemEnv}
+%   \begin{syntax}
+%     \cs{begin{ccPoemEnv}} \oarg{attr} \marg{comps} \Arg{body}
+%   \end{syntax} are the macros that define the poem
+%   environment. \oarg{attr} holds the instance Attributes,
+%   \marg{comps} holds the instance Components, and \Arg{body} holds
+%   the body of the environment itself.
+%    \begin{macrocode}
+\ExplSyntaxOn
+\DeclareDocumentEnvironment{ccPoemEnv}{ o +m }{%
+  \begin{cc@block}[#1]%
+  \ccEvalType{Components}%
+  #2%
+  \ccUseProperty{meta-format}%
+}{%
+\nobreak
+\ccUseProperty{source-format}%
+\end{cc@block}
+}
+\ExplSyntaxOff
+%    \end{macrocode}
+% \end{Macro}
+% \begin{Macro}{\ccVerseGroup, \endccVerseGroup} constitutes a group
+%   of verses in a poem.
+%    \begin{macrocode}
+\DeclareDocumentEnvironment{ccVerseGroup}{}{%
+  \par
+  \addvspace{\ccUseProperty{verse-margin-top}}%
+  \let\isFirstVerse\relax
+}{%
+  \par
+  \addvspace{\ccUseProperty{verse-margin-bottom}}%
+}
+%    \end{macrocode}
+% \end{Macro}
+% \begin{Macro}{\ccVerse} is a macro for a line or single verse in a
+%   poem.
+%    \begin{macrocode}
+{\catcode`\^^I=\active%
+\gdef\tpVerse#1{%
+\catcode`\^^I=\active%
+\def^^I{\strut\hskip\ccUseProperty{tab-width}}%
+#1%
+\par}%
+\AddToHook{begindocument/end}{%
+%\global\cslet{\ccPrefix Verse}\ccVerse%
+}%
+}
+%    \end{macrocode}
+% \end{Macro}
+% Prefixed aliases.
+%    \begin{macrocode}
+\AddToHook{begindocument/end}{%
+  \cslet{\ccPrefix VerseGroup}\ccVerseGroup
+  \cslet{end\ccPrefix VerseGroup}\endccVerseGroup
+}
+%    \end{macrocode}
+%
 % \section{Numbered Block Containers}
 %
 % \subsection{Generic \protect\texttt{NumberedBlock} Container as Base}
@@ -101,12 +205,6 @@
   }%
   \ccDeclareType{Properties}{%
 %    \end{macrocode}
-% \begin{Property}{number-sep}{<any>} is the markup that goes between
-%   the \UsageComponent{Number} and the \UsageComponent{Caption}.
-%    \begin{macrocode}
-    \ccSetProperty{number-sep}{\ccWhenComp{Caption}{:\enskip}}%
-%    \end{macrocode}
-% \end{Property}
 % \begin{Property}{caption-face}{<any>} is the formatting of the entire
 %   \UsageComponent{Number} and \UsageComponent{Caption}.
 %    \begin{macrocode}
@@ -120,11 +218,17 @@
     \ccSetProperty{number-face}{\bfseries}
 %    \end{macrocode}
 % \end{Property}
+% \begin{Property}{number-sep}{<any>} is the markup that goes between
+%   the \UsageComponent{Number} and the \UsageComponent{Caption}.
+%    \begin{macrocode}
+    \ccSetProperty{number-sep}{\ccWhenComp{Caption}{:\enskip}}%
+%    \end{macrocode}
+% \end{Property}
 % \begin{Property}{meta-sep}{<any>} is what goes between the
 %   \UsageComponent{Number} and \UsageComponent{Caption} block and the
 %   content of the environment.
 %    \begin{macrocode}
-    \ccSetProperty{meta-sep}{\addvspace{.5\baselineskip}}%
+    \ccSetProperty{meta-sep}{\par\addvspace{.5\baselineskip}}%
 %    \end{macrocode}
 % \end{Property}
 % \begin{Property}{meta-format}{<any>} is the format of the meta data
@@ -132,19 +236,24 @@
 %   \UsageComponent{Caption}.
 %    \begin{macrocode}
     \ccSetProperty{meta-format}{%
-      \ccWhenComp{Caption}{%
+      \@tempswafalse
+      \ccWhenComp{Caption}{\@tempswatrue}%
+      \ccWhenComp{Number} {\@tempswatrue}%
+      \if@tempswa
         \bgroup
           \ccUseProperty{caption-face}%
           \ccWhenComp{Number}{%
             \bgroup
               \ccUseProperty{number-face}%
-              \ccUseComp{Number}\ccUseProperty{number-sep}%
-            \egroup}%
+              \ccUseComp{Number}%
+              \ccUseProperty{number-sep}%
+            \egroup
+          }%
           \ccGetComp{Caption}
         \egroup
         \ccIfPropVal{first-par-noindent}{true}{\AddToHookNext{para/begin}{\OmitIndent}}{}%
         \ccUseProperty{meta-sep}%
-      }
+      \fi
     }%
 %    \end{macrocode}
 % \end{Property}

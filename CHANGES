@@ -15,6 +15,8 @@
        Caption (theorem-like environments, but CoCoTeX style)
 - NEW: Example environment as a first application of the new
        NumberedBlock Containers.
+- CHG: Interviews are no longer "Transcript", but its own Container
+- NEW: Container for (corpus) transcripts
 
 # 0.6.8
 
