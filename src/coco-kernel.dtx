@@ -260,6 +260,14 @@
 % Containers are the package's core data structure. They are basicly
 % sets of properties that are processed in the same way.
 %
+% \begin{Macro}{\if@cc@cont@grp} is a switch that controls whether the
+%     declaration macros inside the Container definition are local
+%     (\lstinline{true}) or global (\lstinline{false}).
+%    \begin{macrocode}
+\newif\if@cc@cont@grp \@cc@cont@grptrue
+%    \end{macrocode}
+% \end{Macro}
+%
 % \begin{macro}{\ccDeclareContainer} is the constructor for new
 %   Containers.
 %   \begin{ArgList}
@@ -279,7 +287,7 @@
 % We want the declarator macros to be only allowed inside the
 % \lstinline{\ccDeclareContainer} macro.
 %    \begin{macrocode}
-  \begingroup
+  \if@cc@cont@grp\begingroup\fi
 %    \end{macrocode}
 % \begin{macro}{\ccInherit} The inherit mechanism is dynamic, i.e., we
 %   can load multiple type declarations from multiple containers at
@@ -323,7 +331,12 @@
 %    \begin{macrocode}
     \def\ccDeclareEnv{\@ifnextchar [{\cc@declare@env}{\cc@declare@env[#1]}}%]
     \def\cc@declare@env[##1]##2##3{%
-      \csgdef{\ccPrefix ##1}{\global\let\reserved@cont\cc@cur@cont\def\cc@cur@cont{#1}##2}%
+      \csgdef{\ccPrefix ##1}{%
+        \global\let\reserved@cont\cc@cur@cont
+        \def\cc@cur@cont{#1}%
+        \edef\cc@cur@env{\ccPrefix ##1}%
+        ##2%
+      }%
       \csgdef{end\ccPrefix ##1}{##3}\global\let\cc@cur@cont\reserved@cont}%
 %    \end{macrocode}
 % \end{macro}
@@ -332,7 +345,7 @@
 %    \begin{macrocode}
     \ccDeclareType{Attributes}{}%
     #2%
-  \endgroup
+  \if@cc@cont@grp\endgroup\fi
 \ignorespaces}
 %    \end{macrocode}
 % \end{macro}

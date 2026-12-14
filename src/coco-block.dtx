@@ -28,7 +28,6 @@
 \NeedsTeXFormat{LaTeX2e}[]
 \ProvidesPackage{coco-block}
     [\filedate \fileversion CoCoTeX block module]
-\RequirePackage{coco-block}
 %    \end{macrocode}
 %
 %
@@ -160,6 +159,7 @@
 \long\def\cc@block{\cc@opt@empty\@cc@block}
 \long\def\@cc@block[#1]{%
   \ccEvalType[\cc@cur@cont]{Properties}%
+  \ccEvalAttributes[\cc@cur@cont]{#1}%
 %    \end{macrocode}
 % Preparing the block parameters
 %    \begin{macrocode}
@@ -172,7 +172,7 @@
   \ccUseProperty{int-margin-top}%
   \leftskip\dimexpr\ccUseProperty{margin-left}\relax%
   \rightskip\dimexpr\ccUseProperty{margin-right}\relax%
-  \ccIfPropVal{first-par-noindent}{true}{\AddToHookNext{para/before}{\OmitIndent}}{}%
+  \ccIfPropVal{first-par-noindent}{true}{\AddToHookNext{para/begin}{\OmitIndent}}{}%
   \@tempdima\dimexpr\ccUseProperty{par-indent}\relax
   \parindent\@tempdima\relax
   \ccUseProperty{block-format}%
@@ -190,6 +190,195 @@
 %    \end{macrocode}
 % \end{macro}
 %
+%
+% \section{Capturing Blocks}
+%
+% \subsection{Capturing Environment Contents (mostly) Verbatim}
+%
+% The following macros allow to capture the contents of a LaTeX
+% environment without consuming leading or trailing whitespace
+% characters or normalizing line breaks (in contrast to \LaTeX's
+% \lstinline{+b} argument type).
+% \begin{Macro}{\ccEnvContent} is a token list in which the contents of
+%   the environment is stored.
+%    \begin{macrocode}
+\ExplSyntaxOn
+\tl_new:N \ccEnvContent
+%    \end{macrocode}
+% \end{Macro}
+% \begin{Macro}{\c__spaces_cctab} is a catcode table where the space
+%   character (32) is other, and tab (9), newline (10), and linefeed
+%   (13) are active.
+%    \begin{macrocode}
+\cctab_const:Nn \c__spaces_cctab {
+  \cctab_select:N \c_document_cctab
+  \char_set_catcode_active:n { 32 }
+  \char_set_catcode_active:n { 9 }
+  \char_set_catcode_active:n { 10 }
+  \char_set_catcode_active:n { 13 }
+  \endlinechar = 13
+}
+%    \end{macrocode}
+% \end{Macro}
+% \begin{Macro}{\c_cc_other_cctab} is the Expl3
+%   \lstinline{\c_other_cctab}, but \lstinline{\endlinechar} set to
+%   the line feed character instead of \lstinline{-1} to preserve line
+%   breaks in the original environment body.
+%    \begin{macrocode}
+\cctab_const:Nn \c_cc_other_cctab {
+  \cctab_select:N \c_other_cctab
+  \char_set_catcode_active:n { 32 }
+  \char_set_catcode_active:n { 9 }
+  \char_set_catcode_active:n { 10 }
+  \char_set_catcode_active:n { 13 }
+  \endlinechar = 13
+}
+%    \end{macrocode}
+% \end{Macro}
+% \begin{Macro}{\__cc_tl_set_rescan_multi:nNN} is here for
+%   compatibility with newer (>2024) texlive versions. The
+%   \lstinline{\__cc_tl_set_rescan_multi:nNN} macro was re-defined in
+%   2025 to satisfy LuaMeta\TeX's requirements, but unfortunately,
+%   this breaks the token capture mechanism that worked in
+%   TL2024. Therefore, we store the ``old'' definition of the macro
+%   and use it locally.
+%    \begin{macrocode}
+\cs_if_exist:NF \exp_after:w {\cs_set_eq:NN \exp_after:w \exp_after:wN}
+\cs_new_protected:Npn \__cc_tl_set_rescan_multi:nNN #1#2#3
+{
+  \tex_everyeof:D \exp_after:w { \c__tl_rescan_marker_tl }
+  \exp_after:w \__tl_rescan:NNw
+  \exp_after:w #2
+  \exp_after:w #3
+  \exp_after:w \prg_do_nothing:
+  \tex_scantokens:D {#1}
+}
+%    \end{macrocode}
+% \end{Macro}
+% \begin{Macro}{\ccDeclareCapturingEnv}
+%   \begin{syntax}
+%     \cs{ccDeclareCapturingEnv} \marg{name} \marg{args} \marg{begin} \marg{end}
+%   \end{syntax}
+%   is a wrapper for LaTeX's \lstinline{\DeclareDocumentEnvironment}
+%   with all arguments being passed directly into this macro.
+%
+%   The environment's body is stored inside the
+%   \lstinline{\ccEnvContent} token list (which can be used like any
+%   other {\TeX} macro in \lstinline{\ExplSyntaxOff} contexts). It is
+%   intended to be used in the \marg{env} argument.
+%    \begin{macrocode}
+\bool_new:N \l_cc_nested_capt_bool
+\cs_generate_variant:Nn \tl_analysis_show:N {c}
+\DeclareDocumentCommand{\ccDeclareCapturingEnv}{ m m +m +m}{
+  \tl_clear:N \l_tmpa_tl
+  \regex_replace_all:nnN { } {
+    \c { __cc_#1_content_scanner:w }
+    \cP\# 1
+    \cO(\\ end \{ #1 \})
+  } \l_tmpa_tl
+  \exp_last_unbraced:NV \cs_set_protected:Npn \l_tmpa_tl {
+    \tl_gset:cn {l_cc_grabbed_#1_content_tl} {##1}%
+    \end{#1}
+  }
+  \DeclareDocumentEnvironment{#1}{#2}{
+    \bool_if:NT \l_cc_nested_capt_bool
+    {
+      \ccPackageError{Block}{Nesting}
+      {Nested~Capturing~Block~detected}
+      {Capturing~Container~environment~#1~is~nested~inside~another~Capturing~Container.~This~is~currently~not~supported.}
+    }
+    \bool_set_true:N \l_cc_nested_capt_bool
+    #3
+    \edef\@tempa{
+      \exp_not:N \cctab_begin:N \exp_not:N \c_cc_other_cctab
+      \exp_after:w\exp_after:w\exp_after:w\exp_not:N \use:c { __cc_#1_content_scanner:w }
+    }
+    \@tempa
+  }{
+    \cctab_end:
+    \group_begin:
+      \cs_set_eq:NN \__tl_set_rescan_multi:nNN \__cc_tl_set_rescan_multi:nNN
+      \tl_set_eq:Nc \l_tmpa_tl {l_cc_grabbed_#1_content_tl}
+      \tl_gset_rescan:Nno
+        \ccEnvContent
+        { \cctab_select:N \c__spaces_cctab }
+        { \l_tmpa_tl }
+      \group_end:
+    #4
+  }
+}
+\ExplSyntaxOff
+%    \end{macrocode}
+% \end{Macro}
+% \begin{Macro}{\ccDeclareCapturingContainer}
+%   \begin{syntax}
+%     \cs{ccDeclareCapturingContainer} \marg{name} \marg{body}
+%   \end{syntax}
+%   is a special version of the {\CoCoTeX} Kernel's
+%   \UsageMacro{\ccDeclareContainer} with the core difference, that
+%   Capturing Containers have a mandatory argument with the Container
+%   instance's meta data, and that the Body of the environment is
+%   stored verbatim in a macro \UsageMacro{\ccEnvContent} which has to
+%   be processed in the end of the environment macro.
+%
+%   \marg{name} is the name of the Container, \marg{body} is the
+%   declaration body, analoguous to \UsageMacro{\ccDeclareContainer}.
+%
+%   \textbf{Important:} Please keep in mind that all Capturing
+%   Containers inherit the Property and Attribute types from the
+%   \UsageContainer{Block} Container. \UsageContainer{Block} by itself
+%   does not declare any Components, therefore,
+%   \lstinline|\ccEvalType{Components}| has to be called separately in
+%   the macro that defines the begin of the environment while
+%   Properties and Attributes are evaluated via
+%   \UsageContainer{Block}'s begin command \UsageMacro{\cc@block} as
+%   defined above. Also, the begin environment macro has to consume
+%   (at least) one mandatory argument that processes and outputs the
+%   meta data block. The simplest way to do that is:
+% \begin{lstlisting}[style=example,lastline=5,gobble=2]
+% \NewDocumentCommand\myBeginEnv{ +m }{%
+%   \ccEvalType{Components}%
+%   #1%
+%   \ccUseProperty{meta-format}%
+% }
+% \end{lstlisting}
+%    \begin{macrocode}
+\long\def\ccDeclareCapturingContainer#1#2{%
+  \@cc@cont@grpfalse
+  \ccDeclareContainer{#1}{%
+    \ccInherit{Properties,Attributes}{Block}%
+    \ccDeclareType{Properties}{%
+%    \end{macrocode}
+% \begin{Property}{content-handler}{<any>} is the handler for the
+%   captured environment content. It should call
+%   \UsageMacro{\ccEnvContent} to process and print the environment's
+%   contents.
+%    \begin{macrocode}
+      \ccSetProperty{content-handler}{\csname ccEnvContent\endcsname}%
+%    \end{macrocode}
+% 
+% \end{Property}
+%    \begin{macrocode}
+    }%
+    \def\ccDeclareEnv{\@ifnextchar [{\cc@declare@env}{\cc@declare@env[#1]}}%]
+    \def\cc@declare@env[##1]##2##3##4{%
+      \xdef\cc@env@name{\ccPrefix ##1}%
+      \expandafter\ccDeclareCapturingEnv\expandafter{\cc@env@name}{ o +m ##2 }{%
+        \global\let\reserved@cont\cc@cur@cont
+        \def\cc@cur@cont{#1}%
+        \cc@block[####1]%
+        ##3{####2}%
+      }{%
+        ##4%
+        \endcc@block
+      }%
+      \global\let\cc@cur@cont\reserved@cont%
+    }%
+    #2%
+  }%
+}
+%    \end{macrocode}
+% \end{Macro}
 %
 % \section{Helper Macros}
 %
@@ -209,7 +398,6 @@
 }
 %    \end{macrocode}
 % \end{macro}
-%
 %
 %
 %    \begin{macrocode}[numbers=none,gobble=1]

@@ -1,0 +1,303 @@
+% \chapter{coco-env.dtx}\DescriptionDomain{Env}
+%    \begin{macrocode}[numbers=none,gobble=1]
+%<*env>
+%    \end{macrocode}
+%
+% This module is for pre-defined, gerneric block-based environments
+% like quote, quotation, or example environments.
+%
+%
+% \section{Preamble}
+%
+%    \begin{macrocode}
+%%
+%% Style for specific pre-defined \textit{xerif} block elements.
+%%
+%% Maintainer: p.schulz@le-tex.de
+%%
+\NeedsTeXFormat{LaTeX2e}[]
+\ProvidesPackage{coco-env}
+    [\filedate \fileversion CoCoTeX env module]
+\RequirePackage{coco-block}
+%    \end{macrocode}
+%
+%
+% \subsection{Package Options}
+%
+% \subsubsection{Replace Standard {\LaTeX} Environments}
+%
+% If the option \lstinline{replace} is set, some standard {\LaTeX}
+% environments are re-defined to use Block Containers instead. This is
+% off by default.
+%    \begin{macrocode}
+\newif\if@cce@replace \@cce@replacefalse
+\ExplSyntaxOn
+\keys_define:nn { cocotex/env }
+{
+  replace .code:n = {\global\@cce@replacetrue}
+}
+\ProcessKeyOptions[cocotex/env]
+\ExplSyntaxOff
+%    \end{macrocode}
+%
+%
+% \section{Quote and Quotation}
+%
+% \DescribeContainer{Quotation} is a Block Container based
+% implementation for free-standing quotes and quotations. By default,
+% it only overrides the \lstinline{margin} Properties of the Block
+% Container.
+%    \begin{macrocode}
+\ccDeclareContainer{Quotation}{%
+  \ccInherit{Properties,Attributes}{Block}%
+  \ccDeclareType{Properties}{%
+    \ccSetProperty{margin-left}{\parindent}%
+    \ccSetProperty{margin-right}{\parindent}%
+    \ccSetProperty{margin-top}{1\baselineskip}%
+    \ccSetProperty{margin-bottom}{1\baselineskip}%
+  }%
+  \ccDeclareEnv{\cc@block}{\endcc@block}%
+}
+%    \end{macrocode}
+% If the package option \lstinline{replace} is set, we re-direct both
+% \LaTeX's standard environments \lstinline{quote} and
+% \lstinline{quotation} to the new Block Container based variant.
+%    \begin{macrocode}
+\if@cce@replace
+  \letcs\quotation{\ccPrefix Quotation}
+  \letcs\endquotation{end\ccPrefix Quotation}
+  \letcs\quote{\ccPrefix Quotation}
+  \letcs\endquote{end\ccPrefix Quotation}
+\fi
+%    \end{macrocode}
+%
+%
+% \section{Poems}
+%
+% \DeclareContainer{Poem} is a Container for poems.
+%    \begin{macrocode}
+\ccDeclareContainer{Poem}{%
+  \ccInherit{Properties,Attributes}{Block}%
+  \ccDeclareType{Components}{%
+    \ccDeclareComponent{Title}{}{}%
+    \ccDeclareComponent{Subtitle}{}{}%
+    \ccDeclareComponent{Source}{}{}%
+  }%
+  \ccDeclareType{Properties}{%
+    \ccSetProperty{source-face}{\raggedleft\itshape}%
+    \ccSetProperty{title-face}{\bfseries}%
+    \ccSetProperty{tab-width}{1em}%
+    \ccSetProperty{par-indent}{\z@}%
+    \ccSetProperty{verse-margin-top}{1\baselineskip}
+    \ccSetProperty{verse-margin-bottom}{\z@}
+    \ccSetProperty{margin-left}{\parindent}
+    \ccSetProperty{source-format}{%
+      \ccWhenComp{Source}{%
+        \bgroup
+          \ccUseProperty{source-face}%
+          \ccUseComp{Source}%
+          \par
+        \egroup
+      }%
+    }%
+    \ccSetProperty{meta-format}{%
+      \ccWhenComp{Title}{%
+        \bgroup
+          \ccUseProperty{title-face}%
+          \ccGetComp{Title}
+        \egroup%
+        \ccUseProperty{meta-sep}%
+      }%
+    }%
+  }%
+  \ccDeclareType{Attributes}{%
+    \ccDeclareAttributeHandler{tab-width}{%
+      \ccSetPropertyX{tab-width}{\ccAttrVal}%
+    }%
+  }
+  \ccDeclareEnv{\ccPoemEnv}{\endccPoemEnv}
+}
+%    \end{macrocode}
+% \begin{Macro}{\ccPoemEnv, \endccPoemEnv}
+%   \begin{syntax}
+%     \cs{begin{ccPoemEnv}} \oarg{attr} \marg{comps} \Arg{body}
+%   \end{syntax} are the macros that define the poem
+%   environment. \oarg{attr} holds the instance Attributes,
+%   \marg{comps} holds the instance Components, and \Arg{body} holds
+%   the body of the environment itself.
+%    \begin{macrocode}
+\ExplSyntaxOn
+\DeclareDocumentEnvironment{ccPoemEnv}{ o +m }{%
+  \begin{cc@block}[#1]%
+  \ccEvalType{Components}%
+  #2%
+  \ccUseProperty{meta-format}%
+}{%
+\nobreak
+\ccUseProperty{source-format}%
+\end{cc@block}
+}
+\ExplSyntaxOff
+%    \end{macrocode}
+% \end{Macro}
+% \begin{Macro}{\ccVerseGroup, \endccVerseGroup} constitutes a group
+%   of verses in a poem.
+%    \begin{macrocode}
+\DeclareDocumentEnvironment{ccVerseGroup}{}{%
+  \par
+  \addvspace{\ccUseProperty{verse-margin-top}}%
+  \let\isFirstVerse\relax
+}{%
+  \par
+  \addvspace{\ccUseProperty{verse-margin-bottom}}%
+}
+%    \end{macrocode}
+% \end{Macro}
+% \begin{Macro}{\ccVerse} is a macro for a line or single verse in a
+%   poem.
+%    \begin{macrocode}
+{\catcode`\^^I=\active%
+\gdef\tpVerse#1{%
+\catcode`\^^I=\active%
+\def^^I{\strut\hskip\ccUseProperty{tab-width}}%
+#1%
+\par}%
+\AddToHook{begindocument/end}{%
+%\global\cslet{\ccPrefix Verse}\ccVerse%
+}%
+}
+%    \end{macrocode}
+% \end{Macro}
+% Prefixed aliases.
+%    \begin{macrocode}
+\AddToHook{begindocument/end}{%
+  \cslet{\ccPrefix VerseGroup}\ccVerseGroup
+  \cslet{end\ccPrefix VerseGroup}\endccVerseGroup
+}
+%    \end{macrocode}
+%
+% \section{Numbered Block Containers}
+%
+% \subsection{Generic \protect\texttt{NumberedBlock} Container as Base}
+%
+% \DescribeContainer{NumberedBlock} is a generic Container for
+% non-floating, Theorem-like block environments that may have a
+% caption and a number.
+%    \begin{macrocode}
+\ccDeclareContainer{NumberedBlock}{%
+  \ccDeclareType{Components}{%
+%    \end{macrocode}
+%
+%
+% \subsubsection{Generic Numbered Block Container Components}
+%
+% \begin{Component}{Number} is the label of the instance.
+%    \begin{macrocode}
+    \ccDeclareComponent{Number}{}{}%
+%    \end{macrocode}
+% \end{Component}
+% \begin{Component}{Caption} is the caption of the instance.
+%    \begin{macrocode}
+    \ccDeclareComponent{Caption}{}{}%
+%    \end{macrocode}
+% \end{Component}
+%    \begin{macrocode}
+  }%
+  \ccDeclareType{Properties}{%
+%    \end{macrocode}
+% \begin{Property}{caption-face}{<any>} is the formatting of the entire
+%   \UsageComponent{Number} and \UsageComponent{Caption}.
+%    \begin{macrocode}
+    \ccSetProperty{caption-face}{\sffamily\small}
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{number-face}{<any>} is the style applied to the
+%   \UsageComponent{Number} in addition to
+%   \UsageProperty{caption-face}.
+%    \begin{macrocode}
+    \ccSetProperty{number-face}{\bfseries}
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{number-sep}{<any>} is the markup that goes between
+%   the \UsageComponent{Number} and the \UsageComponent{Caption}.
+%    \begin{macrocode}
+    \ccSetProperty{number-sep}{\ccWhenComp{Caption}{:\enskip}}%
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{meta-sep}{<any>} is what goes between the
+%   \UsageComponent{Number} and \UsageComponent{Caption} block and the
+%   content of the environment.
+%    \begin{macrocode}
+    \ccSetProperty{meta-sep}{\par\addvspace{.5\baselineskip}}%
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{meta-format}{<any>} is the format of the meta data
+%   block which, by default, contains the \UsageComponent{Number} and
+%   \UsageComponent{Caption}.
+%    \begin{macrocode}
+    \ccSetProperty{meta-format}{%
+      \@tempswafalse
+      \ccWhenComp{Caption}{\@tempswatrue}%
+      \ccWhenComp{Number} {\@tempswatrue}%
+      \if@tempswa
+        \bgroup
+          \ccUseProperty{caption-face}%
+          \ccWhenComp{Number}{%
+            \bgroup
+              \ccUseProperty{number-face}%
+              \ccUseComp{Number}%
+              \ccUseProperty{number-sep}%
+            \egroup
+          }%
+          \ccGetComp{Caption}
+        \egroup
+        \ccIfPropVal{first-par-noindent}{true}{\AddToHookNext{para/begin}{\OmitIndent}}{}%
+        \ccUseProperty{meta-sep}%
+      \fi
+    }%
+%    \end{macrocode}
+% \end{Property}
+%    \begin{macrocode}
+  }%
+}
+%    \end{macrocode}
+%
+%
+% \subsection{Pre-Defined Numbered Block Containers}
+%
+% \subsubsection{The \protect\texttt{Example} Environment}
+%
+% \DescribeContainer{Example} is a block container for numbered block
+% examples. It is based on the \UsageContainer{NumberedBlock}
+% Container.
+%    \begin{macrocode}
+\ccDeclareCapturingContainer{Example}{%
+  \ccInherit{Properties,Components,Attributes}{NumberedBlock}%
+  \ccDeclareEnv{}{\ccExampleEnv}{\endccExampleEnv}
+}
+%    \end{macrocode}
+% \begin{Macro}{\ccExampleEnv} is the beginning of the
+%   \lstinline{Example} environment.
+%    \begin{macrocode}
+\NewDocumentCommand\ccExampleEnv{ +m }{%
+  \ccEvalType{Components}%
+  #1%
+  \ccUseProperty{meta-format}%
+}
+%    \end{macrocode}
+% \end{Macro}
+% \begin{Macro}{\endccExampleEnv} is the end of the
+%   \lstinline{Example} environment
+%    \begin{macrocode}
+\def\endccExampleEnv{%
+  \bgroup
+    \ccUseProperty{content-handler}%
+  \egroup
+}
+%    \end{macrocode}
+% \end{Macro}
+%
+%
+%    \begin{macrocode}[numbers=none,gobble=1]
+%</env>
+%    \end{macrocode}

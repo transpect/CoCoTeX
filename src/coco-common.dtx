@@ -1211,7 +1211,12 @@
 % \end{macro}
 %
 %
-% \subsubsection{Breaking Links in Footnotes}
+% \section{Lua\LaTeX-Specific Functions}
+%
+% The following code is passed into a lua\LaTeX\ script.
+%
+%
+% \subsection{Breaking Links in Footnotes}
 %
 % If URLs break across pages within the foot insert, the entire next
 % page is linked. The following lua code (curtesey of Thomas Kelkel)
@@ -1230,8 +1235,6 @@
 %</common>
 %<*common-lua>
 %    \end{macrocode}
-%
-%
 %
 %    \begin{macrocode}
 local saved_link_node = nil
