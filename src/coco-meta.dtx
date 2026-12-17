@@ -263,10 +263,22 @@
     \ccDeclareCountedComponent{MidName}%
 %    \end{macrocode}
 % \end{Component}
-% \begin{Component}{Honorific} is a other honorific title for the Role
+% \begin{Component}{Honorific} is a honorific title for the Role
 %   member.
 %    \begin{macrocode}
     \ccDeclareCountedComponent{Honorific}%
+%    \end{macrocode}
+% \end{Component}
+% \begin{Component}{DegreePre} is an academic degree that hoes before
+%   the name, like ``Prof'', ``Dr'', etc.
+%    \begin{macrocode}
+    \ccDeclareCountedComponent{DegreePre}%
+%    \end{macrocode}
+% \end{Component}
+% \begin{Component}{DegreePost} is an academic degree that goes after
+%   the name, like ``PhD'', ``B.Sc.'', ``LL'', etc.
+%    \begin{macrocode}
+    \ccDeclareCountedComponent{DegreePost}%
 %    \end{macrocode}
 % \end{Component}
 % \begin{Component}{Lineage} is the name suffix, typically something
@@ -738,11 +750,13 @@
 %    \begin{macrocode}
   \ccSetProperty{role-full-name-format}{%
     \ccWhenComp{Honorific}{\ccUseComp{Honorific}\space}%
+    \ccWhenComp{DegreePre}{\ccUseComp{DegreePre}\space}%
     \ccUseComp{FirstName}\space
     \ccWhenComp{MidName}{\ccUseComp{MidName}\space}%
     \ccUseComp{LastName}%
     \ccWhenComp{Lineage}{\space\ccUseComp{Lineage}}%
     \ccWhenProp{is-deceased}{\ccUseProperty{deceased-mark}}\relax%
+    \ccWhenComp{DegreePost}{\ccUseComp{DegreePost}\space}%
   }%
 %    \end{macrocode}
 % \end{Property}

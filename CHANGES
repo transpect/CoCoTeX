@@ -1,4 +1,9 @@
 ; -*- markdown -*-
+# 0.7.1
+
+## coco-meta
+- NEW: added DegreePre and DegreePost for academic degrees
+
 # 0.7.0
 
 ## general
