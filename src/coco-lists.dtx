@@ -263,6 +263,12 @@
     \ccSetProperty{label}{\ccUseComp{Label}}%
 %    \end{macrocode}
 % \end{Property}
+% \begin{Property}{ref-label}{any} how the label is formatted when the
+%   item is referenced with LaTeX's \lstinline{\ref} macro.
+%    \begin{macrocode}
+    \ccSetProperty{ref-label}{\ccUseComp{Label}}
+%    \end{macrocode}
+% \end{Property}
 % \begin{Property}{indent}{[auto|auto-global|<dimen>]} is the indent
 %   of each List item's first line (relative to
 %   \UsageProp{margin-left}).
@@ -350,6 +356,12 @@
 % \begin{Component}{Label} represents a List item's local label.
 %    \begin{macrocode}
     \ccDeclareComponent{Label}{}{}%
+%    \end{macrocode}
+% \end{Component}
+% \begin{Component}{Reference} is used when the list item is
+%   referenced with \lstinline{\ref}.
+%    \begin{macrocode}
+    \ccDeclareComponent{Reference}{}{}%
 %    \end{macrocode}
 % \end{Component}
 %    \begin{macrocode}
@@ -630,6 +642,7 @@
 %    \begin{macrocode}
   \csdef{\ccPrefix Item}{\cc@opt@empty\ccl@item}%
   \def\ccl@item[##1]{%
+    \par
     \protected@edef\ccl@item@label{##1}%
     \ifx\ccl@item@label\@empty
       \cclUseLabelHandler%
@@ -646,8 +659,10 @@
       \cc@store@latest{\the\cclTopID-number-\cclCurDepth-maxwd}{\the\@tempdima}%
       \cc@store@latest{\the\cclTopID-number-maxwd}{\the\@tempdima}%
     \egroup
+    \ccUnlessComp{Reference}{\ccComponent{Reference}{\ccUseProperty{ref-label}}}%
     \ccSetPropertyX{label-width}{\the\@tempdima}%
     \ccUseProperty{item-format}%
+    \cclCreateAnchor
     \ccUseProperty{at-begin-item-body}\ignorespaces%
   }%
 %    \end{macrocode}
@@ -679,7 +694,23 @@
 % \UsageProp{margin-right} Properties.
 %    \begin{macrocode}
   \leftskip\dimexpr\ccUseProperty{margin-left}+\ccUseProperty{label-sep}\relax%
-  \rightskip\dimexpr\ccUseProperty{margin-right}\relax%
+  \@rightskip\dimexpr\ccUseProperty{margin-right}\relax%
+  \rightskip\@rightskip
+}
+%    \end{macrocode}
+% \end{macro}
+% \begin{macro}{\cclCreateAnchor}
+%    \begin{macrocode}
+\def\cclCreateAnchor{%
+  \ifx\Hy@MakeCurrentHrefAuto\@undefined\else
+      \Hy@MakeCurrentHrefAuto{cc:list:\the\cclID-\the\ccl@item@cnt}%
+      \Hy@raisedlink{\hyper@anchorstart{\@currentHref}\hyper@anchorend}%
+    \fi
+    \begingroup
+      \ccGobble\ccaProtect
+      \ccgdefFromComp\@currentlabel{Reference}%
+      \ccgdefFromComp\@currentlabelname{}%
+    \endgroup
 }
 %    \end{macrocode}
 % \end{macro}
@@ -958,6 +989,74 @@
 }
 \ccDeclareNested{Enumerate}{2}{\ccSetProperty{enum-type}{roman}}
 \ccDeclareNested{Enumerate}{3}{\ccSetProperty{enum-type}{Alph}}
+%    \end{macrocode}
+%
+%
+% \subsection{Numbered Sentences}
+%
+%    \begin{macrocode}
+\newcount\ccl@numsent@cnt \ccl@numsent@cnt\z@
+%    \end{macrocode}
+%
+% \DescribeContainer{numbered-sentene} is an abstract Container for
+% numbered sentences.
+%    \begin{macrocode}
+\ccDeclareListType{numbered-sentence}{%
+  \DeclareAttributeHandler{%
+    \ccIfAttr{\cc@cur@cont-\cclCurDepth}{start}
+      {\ifnum\cclCurDepth=\@ne
+         \global\ccl@numsent@cnt=\expandafter\numexpr\csname cc@\cc@cur@cont-\cclCurDepth @attr@start\endcsname\relax
+       \else
+         \global\ccl@item@cnt=\expandafter\numexpr\csname cc@\cc@cur@cont-\cclCurDepth @attr@start\endcsname\relax
+       \fi
+       }%
+      {\ifnum\cclCurDepth=\@ne\relax
+         \global\ccl@item@cnt=\z@\relax
+       \else
+         \global\ccl@item@cnt=\z@\relax
+       \fi
+      }%
+  }%
+  \DeclareLabelHandler{%
+    \ifnum\cclCurDepth=\@ne\relax
+      \global\advance\ccl@numsent@cnt\@ne\relax
+    \else
+      \advance\ccl@item@cnt \@ne\relax
+    \fi
+    \expandafter\ifx\csname ccl@label@type@\ccUseProperty{enum-type}\endcsname\relax
+      \ccPackageWarning{lists}{type}{Enum type \ccUseProperty{enum-type} is unknown, revert to numeric counters!}
+      \let\ccl@label\ccl@label@type@arabic%
+    \else
+      \letcs\ccl@label{ccl@label@type@\ccUseProperty{enum-type}}%
+    \fi
+    \ccComponent{Label}{\ccl@label{\ifnum\cclCurDepth=\@ne\ccl@numsent@cnt\else\ccl@item@cnt\fi}\ccUseProperty{default-label-sep}}
+  }%
+}{\csname cc@type@Properties@numbered-list\endcsname}
+%    \end{macrocode}
+% 
+%    \begin{macrocode}
+\ccDeclareList{NumSent}{numbered-sentence}{%
+  \ccSetProperty{default-label-sep}{}
+  \ccSetProperty{margin-left}{2em}
+  \ccSetProperty{margin-right}{\z@\@plus1fil}
+  \ccSetProperty{indent}{-2em}
+  \ccSetProperty{label}{(\ccUseComp{Label})}%
+  \ccSetProperty{ref-label}{(\cc@NumSent@Label)}%
+}
+%    \end{macrocode}
+% 
+%    \begin{macrocode}
+\ccDeclareNested{NumSent}{1}{% (
+  \ccSetProperty{label}{\ccUseComp{Label}.}%
+  \ccSetProperty{ref-label}{(\the\ccl@numsent@cnt-\ccUseComp{Label})}%
+  \ccSetProperty{enum-type}{alph}%
+  \ccSetProperty{margin-top}{\z@}
+  \ccSetProperty{margin-bottom}{\z@}
+  \ccSetProperty{margin-left}{auto}
+  \ccSetProperty{indent}{auto}
+}
+\ccDeclareNested{NumSent}{2}{\ccSetProperty{enum-type}{roman}}
+\ccDeclareNested{NumSent}{3}{\ccSetProperty{enum-type}{Alph}}
 %    \end{macrocode}
 %
 %
