@@ -339,6 +339,7 @@
     \ccSetProperty{item-format}{%
       \ccUseProperty{before-item}%
       \ccUseProperty{item-offset}%
+      \cclCreateAnchor
       \ccUseProperty{label-box}%
       \hskip\ccUseProperty{label-sep}%
     }%
@@ -662,7 +663,6 @@
     \ccUnlessComp{Reference}{\ccComponent{Reference}{\ccUseProperty{ref-label}}}%
     \ccSetPropertyX{label-width}{\the\@tempdima}%
     \ccUseProperty{item-format}%
-    \cclCreateAnchor
     \ccUseProperty{at-begin-item-body}\ignorespaces%
   }%
 %    \end{macrocode}
