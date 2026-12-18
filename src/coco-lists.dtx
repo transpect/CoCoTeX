@@ -1040,20 +1040,32 @@
   \ccSetProperty{margin-left}{2em}
   \ccSetProperty{margin-right}{\z@\@plus1fil}
   \ccSetProperty{indent}{-2em}
-  \ccSetProperty{label}{(\ccUseComp{Label})}%
-  \ccSetProperty{ref-label}{(\cc@NumSent@Label)}%
+  \ccSetProperty{label}{\ccUseProperty{brace-left}\ccUseComp{Label}\ccUseProperty{brace-right}}%
+  \ccSetProperty{ref-label}{\ccUseProperty{brace-left}\cc@NumSent@Label\ccUseProperty{brace-right}}%
+%    \end{macrocode}
+% \begin{Property}{brace-left}{any} the brace left of the sentence counter
+%    \begin{macrocode}
+  \ccSetProperty{brace-left}{(}
+%    \end{macrocode}
+% \end{Property}
+% \begin{Property}{brace-left}{any} the brace right of the sentence counter
+%    \begin{macrocode}
+  \ccSetProperty{brace-right}{)}
+%    \end{macrocode}
+% \end{Property}
+%    \begin{macrocode}
 }
 %    \end{macrocode}
 % 
 %    \begin{macrocode}
-\ccDeclareNested{NumSent}{1}{% (
+\ccDeclareNested{NumSent}{1}{%
   \ccSetProperty{label}{\ccUseComp{Label}.}%
-  \ccSetProperty{ref-label}{(\the\ccl@numsent@cnt-\ccUseComp{Label})}%
+  \ccSetProperty{ref-label}{\ccUseProperty{brace-left}\the\ccl@numsent@cnt-\ccUseComp{Label}\ccUseProperty{brace-right}}%
   \ccSetProperty{enum-type}{alph}%
-  \ccSetProperty{margin-top}{\z@}
-  \ccSetProperty{margin-bottom}{\z@}
-  \ccSetProperty{margin-left}{auto}
-  \ccSetProperty{indent}{auto}
+  \ccSetProperty{margin-top}{\z@}%
+  \ccSetProperty{margin-bottom}{\z@}%
+  \ccSetProperty{margin-left}{auto}%
+  \ccSetProperty{indent}{auto}%
 }
 \ccDeclareNested{NumSent}{2}{\ccSetProperty{enum-type}{roman}}
 \ccDeclareNested{NumSent}{3}{\ccSetProperty{enum-type}{Alph}}
